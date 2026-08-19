@@ -52,7 +52,7 @@
   const scanLine = $("scanLine");
 
   // ---- API base URL (persisted locally) ----
-  const DEFAULT_API_BASE = "http://127.0.0.1:8000";
+  const DEFAULT_API_BASE = "https://night-stay-room-type-intelligence.onrender.com";
   let apiBase = localStorage.getItem("nightstay_api_base") || DEFAULT_API_BASE;
 
   function shortLabel(url) {
