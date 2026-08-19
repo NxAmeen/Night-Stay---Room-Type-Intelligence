@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NightStay · Room Type Predictor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <div class="skyfall" aria-hidden="true"></div>
+
+  <div class="app">
+
+    <!-- ================= LEFT: SIGNATURE SKYLINE PANEL ================= -->
+    <aside class="skyline-panel">
+      <div class="brand">
+        <span class="brand-mark">NS</span>
+        <div class="brand-text">
+          <p class="brand-name">NightStay</p>
+          <p class="brand-sub">Room&nbsp;Type&nbsp;Intelligence</p>
+        </div>
+      </div>
+
+      <div class="skyline-stage">
+        <svg id="skylineSvg" viewBox="0 0 520 420" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+          <defs>
+            <linearGradient id="skyFade" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#0B0E14" stop-opacity="0"/>
+              <stop offset="100%" stop-color="#0B0E14" stop-opacity="0.55"/>
+            </linearGradient>
+            <radialGradient id="moonGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#4FD1C5" stop-opacity="0.55"/>
+              <stop offset="100%" stop-color="#4FD1C5" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+
+          <circle class="moon-glow" cx="430" cy="70" r="70" fill="url(#moonGlow)"/>
+          <circle class="moon" cx="430" cy="70" r="26"/>
+
+          <!-- scan line, activated during prediction -->
+          <line id="scanLine" x1="0" y1="420" x2="520" y2="420" stroke="#4FD1C5" stroke-width="2" opacity="0"/>
+
+          <!-- buildings group populated with JS-friendly static markup; windows animated via CSS -->
+          <g id="buildings"></g>
+
+          <rect x="0" y="380" width="520" height="40" fill="url(#skyFade)"/>
+        </svg>
+      </div>
+
+      <div class="panel-copy">
+        <h1>Predict how a listing will be booked.</h1>
+        <p>Feed in the numbers behind a New York City listing — location, price, activity — and the model reads the shape of the data to call whether it's an entire home, a private room, or a shared room.</p>
+      </div>
+
+      <div class="legend">
+        <div class="legend-row"><span class="dot dot-entire"></span>Entire home/apt</div>
+        <div class="legend-row"><span class="dot dot-private"></span>Private room</div>
+        <div class="legend-row"><span class="dot dot-shared"></span>Shared room</div>
+      </div>
+    </aside>
+
+    <!-- ================= RIGHT: FORM + RESULT ================= -->
+    <main class="console">
+
+      <header class="console-header">
+        <div>
+          <p class="eyebrow">Listing inputs</p>
+          <h2>Run a prediction</h2>
+        </div>
+        <button id="endpointToggle" class="endpoint-btn" type="button" title="Set API endpoint">
+          <span class="endpoint-dot" id="endpointDot"></span>
+          <span id="endpointLabel">127.0.0.1:8000</span>
+        </button>
+      </header>
+
+      <div class="endpoint-drawer" id="endpointDrawer">
+        <label for="apiBase">FastAPI base URL</label>
+        <div class="endpoint-row">
+          <input type="text" id="apiBase" placeholder="http://127.0.0.1:8000" autocomplete="off" spellcheck="false" />
+          <button id="apiSave" type="button">Save</button>
+        </div>
+        <p class="endpoint-hint">Your <code>/predict</code> route must be reachable from this page. CORS is already open in the FastAPI app.</p>
+      </div>
+
+      <form id="predictForm" class="form-grid" novalidate>
+
+        <div class="field-group span-2">
+          <div class="field">
+            <label for="neighbourhood_group">Neighbourhood group</label>
+            <select id="neighbourhood_group" required></select>
+          </div>
+          <div class="field">
+            <label for="neighbourhood">Neighbourhood</label>
+            <input list="neighbourhoodList" id="neighbourhood" placeholder="Start typing…" required autocomplete="off" />
+            <datalist id="neighbourhoodList"></datalist>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="latitude">Latitude</label>
+          <input type="number" step="any" id="latitude" min="-90" max="90" placeholder="40.7128" required />
+        </div>
+        <div class="field">
+          <label for="longitude">Longitude</label>
+          <input type="number" step="any" id="longitude" min="-180" max="180" placeholder="-74.0060" required />
+        </div>
+
+        <div class="field">
+          <label for="price">Price <span class="unit">$ / night</span></label>
+          <input type="number" step="any" id="price" min="0.01" placeholder="150" required />
+        </div>
+        <div class="field">
+          <label for="minimum_nights">Minimum nights</label>
+          <input type="number" step="1" id="minimum_nights" min="1" max="365" placeholder="3" required />
+        </div>
+
+        <div class="field">
+          <label for="number_of_reviews">Number of reviews</label>
+          <input type="number" step="1" id="number_of_reviews" min="0" placeholder="24" required />
+        </div>
+        <div class="field">
+          <label for="reviews_per_month">Reviews / month</label>
+          <input type="number" step="any" id="reviews_per_month" min="0" placeholder="1.2" required />
+        </div>
+
+        <div class="field">
+          <label for="calculated_host_listings_count">Host's total listings</label>
+          <input type="number" step="1" id="calculated_host_listings_count" min="0" placeholder="1" required />
+        </div>
+        <div class="field">
+          <label for="availability_365">Available days / year</label>
+          <input type="number" step="1" id="availability_365" min="0" max="365" placeholder="180" required />
+        </div>
+
+        <div class="form-actions span-2">
+          <button type="button" id="fillSample" class="ghost-btn">Try sample listing</button>
+          <button type="submit" id="predictBtn" class="predict-btn">
+            <span class="predict-btn-label">Predict room type</span>
+            <span class="predict-btn-spinner" aria-hidden="true"></span>
+          </button>
+        </div>
+      </form>
+
+      <p id="formError" class="form-error" role="alert" hidden></p>
+
+      <!-- ================= RESULT ================= -->
+      <section id="resultCard" class="result-card" hidden>
+        <div class="result-head">
+          <p class="eyebrow">Model output</p>
+          <h3 id="resultHeadline">—</h3>
+        </div>
+
+        <div class="result-bars" id="resultBars"></div>
+
+        <p class="result-footnote">Confidence reflects the trained Random Forest's class probabilities for this listing.</p>
+      </section>
+
+    </main>
+  </div>
+
+  <datalist id="unused"></datalist>
+  <script src="script.js"></script>
+</body>
+</html>
